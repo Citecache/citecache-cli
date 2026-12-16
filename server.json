@@ -3,8 +3,33 @@
   "name": "com.citecache/citecache",
   "title": "Citecache",
   "description": "Sourced, graded and dated evidence briefs: a knowledge cache to ground agents before web search.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://citecache.com",
+  "icons": [
+    {
+      "src": "https://citecache.com/brand/citecache-icon-light.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ],
+      "theme": "light"
+    },
+    {
+      "src": "https://citecache.com/brand/citecache-icon-dark.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ],
+      "theme": "dark"
+    },
+    {
+      "src": "https://citecache.com/brand/citecache-icon-light-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",

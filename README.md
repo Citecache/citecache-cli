@@ -1,3 +1,12 @@
+<p align="center">
+  <a href="https://citecache.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Citecache/citecache-cli/main/assets/citecache-logo-dark-1200.png">
+      <img alt="Citecache" src="https://raw.githubusercontent.com/Citecache/citecache-cli/main/assets/citecache-logo-light-1200.png" width="300">
+    </picture>
+  </a>
+</p>
+
 # citecache (CLI)
 
 Command-line client for [Citecache](https://citecache.com): sourced, graded and dated evidence briefs, a knowledge cache your AI agent can query before it runs ten web searches. Zero dependencies, Apache-2.0.

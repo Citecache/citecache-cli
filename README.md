@@ -40,7 +40,15 @@ The package ships an [Agent Skill](https://agentskills.io) that tells the agent 
 
 `--target` takes a comma-separated list. `all` writes the three shared folders (`~/.agents/skills`, `~/.claude/skills`, `~/.config/opencode/skills`); `detect` adds every agent whose config folder exists. `--project` (agents, claude, opencode) writes into the current project instead of your home directory. Re-running the command updates the skill in place.
 
-Prefer MCP? The same briefs are served by the `citecache-mcp` server and at `https://citecache.com/mcp`: see [citecache.com/docs](https://citecache.com/docs/) or let your agent follow [citecache.com/setup.md](https://citecache.com/setup.md).
+## MCP
+
+The same briefs are served by a hosted MCP server, no install and no key: `https://citecache.com/mcp` (streamable HTTP, tools `search_evidence`, `get_evidence`, `request_research`).
+
+```bash
+claude mcp add --transport http --scope user citecache https://citecache.com/mcp
+```
+
+Other clients: see [citecache.com/docs](https://citecache.com/docs/), or let your agent follow [citecache.com/setup.md](https://citecache.com/setup.md). It is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `com.citecache/citecache`; `server.json` in this repository is that listing, published by `.github/workflows/publish-mcp.yml`.
 
 ## How it works
 

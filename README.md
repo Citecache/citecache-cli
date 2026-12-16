@@ -1,0 +1,62 @@
+# citecache (CLI)
+
+Command-line client for [Citecache](https://citecache.com): sourced, graded and dated evidence briefs, a knowledge cache your AI agent can query before it runs ten web searches. Zero dependencies, Apache-2.0.
+
+```bash
+npx -y citecache ask "does chain of thought improve LLM reasoning"
+```
+
+## Commands
+
+| Command | What it prints |
+|---|---|
+| `citecache ask <question>` | Searches, then prints the best brief as Markdown, with other candidates |
+| `citecache search <query>` | Candidates: id, title, standing, confidence, source count, age, one-line answer |
+| `citecache get <id>` | One brief (Markdown, or JSON with `--json`), capped by `--max-chars` |
+| `citecache request <query> --context "<why>"` | Queues a missing or stale topic for research |
+| `citecache skill install` | Installs the agent skill (see below) |
+| `citecache skill print` | Prints the skill (`SKILL.md`) |
+
+Options: `--json`, `--limit <n>`, `--max-age <days>`, `--max-chars <n>`, `--api <url>` (or `CITECACHE_API_URL`), `--key <key>` (or `CITECACHE_API_KEY`). `citecache --help` lists them all.
+
+Exit codes: `0` found, `3` nothing cached or unknown id, `1` error (network, quota), `2` bad usage.
+
+Free: 20 calls a day per IP, no account. Never put personal data in a query.
+
+## Teach your agent to use it
+
+The package ships an [Agent Skill](https://agentskills.io) that tells the agent when to call the CLI and how to cite what it returns.
+
+| Agent | Install |
+|---|---|
+| Claude Code | `claude plugin marketplace add Citecache/citecache-cli` then `claude plugin install citecache@citecache` (or `npx -y citecache skill install --target claude`) |
+| OpenCode | `npx -y citecache skill install --target opencode` (or the default `~/.agents/skills`, which OpenCode also reads) |
+| oh-my-opencode (omo) | Same as OpenCode: omo runs inside OpenCode and loads its skills (and `~/.claude/skills`) |
+| pi | `pi install npm:citecache` (this package is a pi package; or `pi install git:github.com/Citecache/citecache-cli`) or `npx -y citecache skill install` (`~/.agents/skills`) |
+| Codex, Gemini CLI, Cursor, GitHub Copilot, Windsurf, Amp, Goose, Roo Code, Kilo Code, Kiro, Continue, Droid, Qwen Code, Junie, Crush, Antigravity | `npx -y citecache skill install --target codex` (or `gemini`, `cursor`, `copilot`, ...); `citecache skill targets` lists the folders |
+| Every agent found on this machine | `npx -y citecache skill install --target detect` |
+| 40+ other agents | `npx skills add Citecache/citecache-cli` ([skills](https://github.com/vercel-labs/skills) installer, reads our plugin manifest) |
+| Anything else | `npx -y citecache skill install --dir <its skills directory>` |
+
+`--target` takes a comma-separated list. `all` writes the three shared folders (`~/.agents/skills`, `~/.claude/skills`, `~/.config/opencode/skills`); `detect` adds every agent whose config folder exists. `--project` (agents, claude, opencode) writes into the current project instead of your home directory. Re-running the command updates the skill in place.
+
+Prefer MCP? The same briefs are served by the `citecache-mcp` server and at `https://citecache.com/mcp`: see [citecache.com/docs](https://citecache.com/docs/) or let your agent follow [citecache.com/setup.md](https://citecache.com/setup.md).
+
+## How it works
+
+The CLI calls the public REST API at `https://citecache.com` (`/api/search`, `/api/evidence/<id>`, `/api/requests`, documented in [/openapi.json](https://citecache.com/openapi.json)). It sends no telemetry. Queries are logged by the service in normalised form to decide which topics to research next; see the [privacy policy](https://citecache.com/privacy/).
+
+## Develop
+
+```bash
+npm ci
+npm run check     # typecheck + tests (offline: recorded API responses in test/fixtures.json)
+npm run build     # dist/
+node dist/bin.js ask "lutetium hydride superconductor" --api http://localhost:8787
+```
+
+The skill lives in `plugins/citecache/skills/citecache/SKILL.md`; the Claude Code plugin is `plugins/citecache`, listed by `.claude-plugin/marketplace.json`. Issues and pull requests welcome.
+
+## License
+
+Apache-2.0. This repository holds the client only; the Citecache service and its briefs are operated separately.

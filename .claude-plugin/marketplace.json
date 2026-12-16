@@ -1,0 +1,14 @@
+{
+  "name": "citecache",
+  "description": "Citecache plugins for Claude Code",
+  "owner": { "name": "Citecache" },
+  "plugins": [
+    {
+      "name": "citecache",
+      "source": "./plugins/citecache",
+      "description": "Sourced, graded, dated evidence briefs: a skill that calls the citecache CLI before web search.",
+      "category": "research",
+      "homepage": "https://citecache.com"
+    }
+  ]
+}

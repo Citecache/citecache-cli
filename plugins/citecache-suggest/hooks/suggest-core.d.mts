@@ -34,4 +34,5 @@ export declare function queryFromInput(input: unknown): string | null;
 export declare function fetchSuggest(query: string, opts?: SuggestOptions): Promise<SuggestResult | null>;
 export declare function formatSuggest(r: SuggestResult | null, opts?: { how?: string }): string;
 export declare function claudeCodeHook(stdin: string, env?: Env, fetchImpl?: typeof fetch): Promise<string>;
+export declare function opencodeV2After(event: { tool: string; status: string; input?: unknown; result?: { content?: unknown; output?: unknown; metadata?: unknown } }, env?: Env, fetchImpl?: typeof fetch): Promise<boolean>;
 export declare function opencodeAfter(input: { tool: string; args?: unknown }, output: { output: string }, env?: Env, fetchImpl?: typeof fetch): Promise<boolean>;

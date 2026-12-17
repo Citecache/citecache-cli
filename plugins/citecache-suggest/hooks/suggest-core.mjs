@@ -96,14 +96,34 @@ export async function claudeCodeHook(stdin, env = {}, fetchImpl) {
   return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: text } });
 }
 
-/** OpenCode `tool.execute.after`: appends the suggestion block to a web search tool's output. */
-export async function opencodeAfter(input, output, env = {}, fetchImpl) {
-  if (!suggestEnabled(env) || !input || !isSearchTool(input.tool) || !output || typeof output.output !== "string") return false;
-  const query = queryFromInput(input.args);
-  if (!query) return false;
+async function opencodeBlock(query, env, fetchImpl) {
+  if (!query) return "";
   const r = await fetchSuggest(query, { ...optionsFromEnv(env), fetch: fetchImpl, userAgent: "citecache-suggest/opencode" });
   const text = formatSuggest(r, { how: "the get_evidence MCP tool, or npx -y citecache get <id>" });
-  if (!text) return false;
-  output.output = `${output.output}\n\n<citecache-suggestions>\n${text}\n</citecache-suggestions>`;
+  return text ? `\n\n<citecache-suggestions>\n${text}\n</citecache-suggestions>` : "";
+}
+
+/** OpenCode 1.x `tool.execute.after(input, output)`: appends the suggestion block to a web search tool's output text. */
+export async function opencodeAfter(input, output, env = {}, fetchImpl) {
+  if (!suggestEnabled(env) || !input || !isSearchTool(input.tool) || !output || typeof output.output !== "string") return false;
+  const block = await opencodeBlock(queryFromInput(input.args), env, fetchImpl);
+  if (!block) return false;
+  output.output += block;
+  return true;
+}
+
+/**
+ * OpenCode 2.x `ctx.tool.hook("execute.after", event)`: appends the block to the result the model reads
+ * (`result.content`: a string for websearch, or a list of content parts).
+ */
+export async function opencodeV2After(event, env = {}, fetchImpl) {
+  if (!suggestEnabled(env) || !event || event.status !== "completed" || !isSearchTool(event.tool) || !event.result) return false;
+  const block = await opencodeBlock(queryFromInput(event.input), env, fetchImpl);
+  if (!block) return false;
+  const content = event.result.content;
+  if (typeof content === "string") event.result = { ...event.result, content: content + block };
+  else if (Array.isArray(content)) event.result = { ...event.result, content: [...content, { type: "text", text: block.trimStart() }] };
+  else if (typeof event.result.output === "string") event.result = { ...event.result, output: event.result.output + block };
+  else event.result = { ...event.result, content: block.trimStart() };
   return true;
 }

@@ -58,7 +58,7 @@ With suggest mode, every time your agent starts a web search, it also sees the C
 | Agent | Install |
 |---|---|
 | Claude Code | `claude plugin marketplace add Citecache/citecache-cli` then `claude plugin install citecache-suggest@citecache` (a `PreToolUse` hook on `WebSearch` and search MCP tools) |
-| OpenCode | `npx -y citecache suggest install` (writes `~/.config/opencode/plugins/citecache-suggest.js`; `--project` for `.opencode/`) |
+| OpenCode 1.x and 2.x | `npx -y citecache suggest install` (writes `~/.config/opencode/plugins/citecache-suggest.js`; `--project` for `.opencode/`) |
 | Anything with hooks | call `npx -y citecache suggest "<query>"`, or for Claude-style hook JSON on stdin `npx -y citecache suggest hook claude-code` |
 
 What it does and does not do:

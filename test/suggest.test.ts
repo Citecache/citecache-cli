@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { EXIT, run } from "../src/main.js";
-import { claudeCodeHook, formatSuggest, isSearchTool, opencodeAfter, queryFromInput, type SuggestResult } from "../plugins/citecache-suggest/hooks/suggest-core.mjs";
+import { claudeCodeHook, formatSuggest, isSearchTool, opencodeAfter, opencodeV2After, queryFromInput, type SuggestResult } from "../plugins/citecache-suggest/hooks/suggest-core.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -107,6 +107,25 @@ describe("OpenCode plugin", () => {
     expect(other.output).toBe("file");
   });
 
+  it("2.x execute.after appends to the websearch content the model reads, only on completed search calls", async () => {
+    const calls: string[] = [];
+    const ev: { tool: string; status: string; input: unknown; result: { output: unknown; content: unknown; metadata: unknown } } = {
+      tool: "websearch",
+      status: "completed",
+      input: { query: "chain of thought prompting" },
+      result: { output: [{ url: "https://example.com" }], content: "## [Example](https://example.com)", metadata: { provider: "exa" } },
+    };
+    expect(await opencodeV2After(ev, {}, fakeFetch(calls))).toBe(true);
+    expect(ev.result.content).toMatch(/^## \[Example\]\(https:\/\/example\.com\)\n\n<citecache-suggestions>\n/);
+    expect(ev.result.metadata).toEqual({ provider: "exa" });
+    const parts = { tool: "mcp_exa_web_search", status: "completed", input: { query: "chain of thought" }, result: { content: [{ type: "text", text: "r" }] } };
+    expect(await opencodeV2After(parts, {}, fakeFetch(calls))).toBe(true);
+    expect((parts.result.content as { text: string }[])[1].text).toMatch(/^<citecache-suggestions>/);
+    const failed = { tool: "websearch", status: "error", input: { query: "chain of thought" } };
+    expect(await opencodeV2After(failed, {}, fakeFetch(calls))).toBe(false);
+    expect(await opencodeV2After({ ...ev, tool: "read" }, {}, fakeFetch(calls))).toBe(false);
+  });
+
   it("suggest install writes the plugin and its core, and the installed plugin loads", async () => {
     const home = mkdtempSync(join(tmpdir(), "cc-oc-"));
     let stdout = "";
@@ -115,9 +134,14 @@ describe("OpenCode plugin", () => {
     const files = JSON.parse(stdout).map((r: { file: string; status: string }) => `${r.status} ${r.file.replace(home, "~")}`);
     expect(files).toEqual(["created ~/.config/opencode/citecache/suggest-core.mjs", "created ~/.config/opencode/plugins/citecache-suggest.js"]);
     const mod = await import(pathToFileURL(join(home, ".config/opencode/plugins/citecache-suggest.js")).href);
-    expect(Object.keys(mod)).toEqual(["CitecacheSuggest"]);
-    const hooks = await mod.CitecacheSuggest({});
+    // One default export for both APIs: 2.x needs { id, setup }, 1.x calls server().
+    expect(Object.keys(mod)).toEqual(["default"]);
+    expect(mod.default.id).toBe("citecache-suggest");
+    const hooks = await mod.default.server({});
     expect(typeof hooks["tool.execute.after"]).toBe("function");
+    const registered: string[] = [];
+    mod.default.setup({ tool: { hook: (name: string) => registered.push(name) } });
+    expect(registered).toEqual(["execute.after"]);
     let again = "";
     await run(["suggest", "install"], { stdout: (s) => (again += s), stderr: () => undefined, env: {}, home });
     expect(again).toContain("unchanged:");

@@ -1,0 +1,30 @@
+# Publishes the `citecache` package to npm with trusted publishing (OIDC, no token).
+# npmjs.com > citecache > Settings > Trusted publisher must name this repository
+# and this workflow file (publish-npm.yml) with "npm publish" allowed.
+# Run it by hand after bumping "version" in package.json (npm refuses a version twice).
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm run check
+      - name: Refuse a version that is already on npm
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if npm view "citecache@$v" version >/dev/null 2>&1; then echo "citecache@$v is already published"; exit 1; fi
+      - run: npm publish --access public

@@ -1,6 +1,6 @@
 {
   "name": "citecache-suggest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Suggest mode for Citecache: when Claude starts a web search, it sees the cached, sourced evidence briefs that already cover the topic. Sends each web search query to citecache.com; misses are queued for research.",
   "author": {
     "name": "Citecache",

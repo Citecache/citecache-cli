@@ -1,6 +1,6 @@
 {
   "name": "citecache",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Command-line client and agent skill for Citecache: sourced, graded, dated evidence briefs (a knowledge cache for grounding) for humans and AI agents. Zero dependencies.",
   "type": "module",
   "license": "Apache-2.0",

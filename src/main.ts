@@ -6,7 +6,7 @@ import { ALL_TARGETS, detectTargets, installSkill, readSkill, skillPath, type Ta
 import { installOpencodeSuggest } from "./suggest.js";
 import { claudeCodeHook, fetchSuggest, formatSuggest, optionsFromEnv } from "../plugins/citecache-suggest/hooks/suggest-core.mjs";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 /** Exit codes, stable for scripts and agents. */
 export const EXIT = { ok: 0, error: 1, usage: 2, notFound: 3 } as const;

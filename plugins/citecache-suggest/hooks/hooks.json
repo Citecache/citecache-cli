@@ -1,0 +1,17 @@
+{
+  "description": "Citecache suggest mode: when Claude starts a web search, show the cached evidence briefs that already cover it. Misses are noted for research.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "WebSearch|mcp__.*(search|exa|tavily|perplexity|brave).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/claude-hook.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

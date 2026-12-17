@@ -10,6 +10,8 @@
   "files": [
     "dist/",
     "plugins/citecache/",
+    "plugins/citecache-suggest/",
+    "plugins/opencode/",
     "README.md",
     "LICENSE"
   ],

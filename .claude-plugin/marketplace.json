@@ -1,12 +1,21 @@
 {
   "name": "citecache",
   "description": "Citecache plugins for Claude Code",
-  "owner": { "name": "Citecache" },
+  "owner": {
+    "name": "Citecache"
+  },
   "plugins": [
     {
       "name": "citecache",
       "source": "./plugins/citecache",
       "description": "Sourced, graded, dated evidence briefs: a skill that calls the citecache CLI before web search.",
+      "category": "research",
+      "homepage": "https://citecache.com"
+    },
+    {
+      "name": "citecache-suggest",
+      "source": "./plugins/citecache-suggest",
+      "description": "Suggest mode: when Claude starts a web search, it sees the cached Citecache evidence briefs that already cover it. Sends each web search query to citecache.com; misses are queued for research.",
       "category": "research",
       "homepage": "https://citecache.com"
     }

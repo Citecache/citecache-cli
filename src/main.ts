@@ -3,6 +3,8 @@ import { parseArgs } from "node:util";
 import { ApiError, createClient, DEFAULT_API_URL } from "./api.js";
 import { formatRequest, formatSearch } from "./format.js";
 import { ALL_TARGETS, detectTargets, installSkill, readSkill, skillPath, type Target, TARGETS } from "./skill.js";
+import { installOpencodeSuggest } from "./suggest.js";
+import { claudeCodeHook, fetchSuggest, formatSuggest, optionsFromEnv } from "../plugins/citecache-suggest/hooks/suggest-core.mjs";
 
 export const VERSION = "0.1.0";
 
@@ -16,6 +18,8 @@ export interface Io {
   fetch?: typeof fetch;
   home?: string;
   cwd?: string;
+  /** Reads all of stdin (for `suggest hook`). */
+  stdin?: () => Promise<string>;
 }
 
 export const HELP = `citecache ${VERSION}: sourced, graded, dated evidence briefs (https://citecache.com)
@@ -25,6 +29,9 @@ Usage:
   citecache search <query>            list matching briefs: id, standing, confidence, age
   citecache get <id>                  print one brief (Markdown; --json for JSON)
   citecache request <query>           queue a topic that is missing or stale
+  citecache suggest <query>           suggest mode: briefs that cover a web search (a miss is noted for research)
+  citecache suggest install           suggest mode for OpenCode (--target opencode); Claude Code: see --help below
+  citecache suggest hook claude-code  Claude Code PreToolUse hook (reads the hook JSON on stdin)
   citecache skill install             install the agent skill (default: ~/.agents/skills)
   citecache skill print               print the agent skill (SKILL.md)
   citecache skill targets             list supported agents and their skill folders
@@ -44,6 +51,10 @@ Options:
   --api <url>            API base URL (env CITECACHE_API_URL, default ${DEFAULT_API_URL})
   --key <key>            API key for a higher quota (env CITECACHE_API_KEY)
   -h, --help, -v, --version
+
+Suggest mode sends each web search query of your agent to Citecache. Claude Code:
+  claude plugin install citecache-suggest@citecache   (after: claude plugin marketplace add Citecache/citecache-cli)
+Disable at any time with CITECACHE_SUGGEST=0.
 
 Exit codes: 0 found, 3 nothing cached / no such id, 1 error (network, quota), 2 bad usage.
 Free: 20 calls a day per IP, no account. Do not send personal data in queries.`;
@@ -146,6 +157,50 @@ export async function run(argv: string[], io: Io): Promise<number> {
         const r = await client.request(text.slice(0, 200), o.context?.slice(0, 300));
         out(o.json ? JSON.stringify(r) : formatRequest(r));
         return EXIT.ok;
+      }
+      case "suggest": {
+        const sub = rest[0];
+        if (sub === "hook") {
+          if (rest[1] !== "claude-code") throw new UsageError("usage: citecache suggest hook claude-code   (reads the PreToolUse hook JSON on stdin)");
+          const stdin = io.stdin ? await io.stdin() : "";
+          const r = await claudeCodeHook(stdin, io.env, io.fetch).catch(() => "");
+          if (r) io.stdout(r);
+          return EXIT.ok;
+        }
+        if (sub === "install") {
+          const targets = (o.target ?? "opencode").split(",").map((x) => x.trim()).filter(Boolean);
+          const lines: string[] = [];
+          const results: { file: string; status: string }[] = [];
+          for (const t of targets) {
+            if (t === "claude") {
+              lines.push("Claude Code: claude plugin marketplace add Citecache/citecache-cli && claude plugin install citecache-suggest@citecache");
+            } else if (t === "opencode") {
+              for (const r of installOpencodeSuggest({ project: o.project, home: io.home, cwd: io.cwd })) {
+                results.push(r);
+                lines.push(`${r.status}: ${r.file}`);
+              }
+            } else {
+              throw new UsageError(`suggest install supports --target opencode or claude, not "${t}". Other agents: run citecache suggest <query> from a hook.`);
+            }
+          }
+          if (o.json) out(JSON.stringify(results));
+          else out(lines.join("\n") + (results.length ? "\nRestart OpenCode. Each web search query is sent to Citecache; disable with CITECACHE_SUGGEST=0." : ""));
+          return EXIT.ok;
+        }
+        if (text.length < 3) throw new UsageError("usage: citecache suggest <query>   or   citecache suggest install|hook");
+        const opts = optionsFromEnv(io.env);
+        const r = await fetchSuggest(text.slice(0, 200), {
+          apiUrl: o.api ?? opts.apiUrl,
+          apiKey: o.key ?? opts.apiKey,
+          timeoutMs: opts.timeoutMs,
+          limit: int(o.limit, "limit", 1, 5),
+          fetch: io.fetch,
+          userAgent: `citecache-cli/${VERSION}`,
+        });
+        if (r === null) throw new ApiError("Citecache suggest: no answer (network, timeout or quota)", 0);
+        if (o.json) out(JSON.stringify(r));
+        else out(formatSuggest(r, { how: "citecache get <id>" }) || `No cached brief for "${r.query}".${r.queued ? " Noted for research." : ""}`);
+        return r.suggestions.length ? EXIT.ok : EXIT.notFound;
       }
       case "skill": {
         const sub = rest[0];

@@ -23,6 +23,8 @@ npx -y citecache ask "does chain of thought improve LLM reasoning"
 | `citecache search <query>` | Candidates: id, title, standing, confidence, source count, age, one-line answer |
 | `citecache get <id>` | One brief (Markdown, or JSON with `--json`), capped by `--max-chars` |
 | `citecache request <query> --context "<why>"` | Queues a missing or stale topic for research |
+| `citecache suggest <query>` | Suggest mode: compact list of briefs that cover a web search; a miss is noted for research |
+| `citecache suggest install` | Installs suggest mode for OpenCode (see below) |
 | `citecache skill install` | Installs the agent skill (see below) |
 | `citecache skill print` | Prints the skill (`SKILL.md`) |
 
@@ -48,6 +50,23 @@ The package ships an [Agent Skill](https://agentskills.io) that tells the agent 
 | Anything else | `npx -y citecache skill install --dir <its skills directory>` |
 
 `--target` takes a comma-separated list. `all` writes the three shared folders (`~/.agents/skills`, `~/.claude/skills`, `~/.config/opencode/skills`); `detect` adds every agent whose config folder exists. `--project` (agents, claude, opencode) writes into the current project instead of your home directory. Re-running the command updates the skill in place.
+
+## Suggest mode (opt-in)
+
+With suggest mode, every time your agent starts a web search, it also sees the Citecache briefs that already cover the topic, before it reads ten pages. When nothing matches, the query is noted so the daily research run can cover it once it comes up again.
+
+| Agent | Install |
+|---|---|
+| Claude Code | `claude plugin marketplace add Citecache/citecache-cli` then `claude plugin install citecache-suggest@citecache` (a `PreToolUse` hook on `WebSearch` and search MCP tools) |
+| OpenCode 1.x and 2.x | `npx -y citecache suggest install` (writes `~/.config/opencode/plugins/citecache-suggest.js`; `--project` for `.opencode/`) |
+| Anything with hooks | call `npx -y citecache suggest "<query>"`, or for Claude-style hook JSON on stdin `npx -y citecache suggest hook claude-code` |
+
+What it does and does not do:
+
+- It sends each web search query of your agent to `citecache.com/api/suggest` (personal data such as e-mails and phone numbers is scrubbed server-side). Install it only if that is fine for your work.
+- It never blocks or changes the web search. It waits at most 2.5 seconds and stays silent on a miss, an error or a quota answer.
+- It has its own daily quota (300 lookups a day without a key), separate from the 20 search calls.
+- Turn it off with `CITECACHE_SUGGEST=0`. `CITECACHE_API_URL` and `CITECACHE_API_KEY` apply as for the CLI.
 
 ## MCP
 
